@@ -1,17 +1,15 @@
 import 'dotenv/config';
 import { PrismaPg } from '@prisma/adapter-pg';
+import * as bcrypt from 'bcrypt';
 import { Pool } from 'pg';
-import { PrismaClient } from '../src/generated/prisma/client';
-
+import { PrismaClient, Role } from '../src/generated/prisma/client';
 const connectionString = process.env.DATABASE_URL;
 if (!connectionString) {
   throw new Error('DATABASE_URL environment variable is not set');
 }
-
 const pool = new Pool({ connectionString });
 const adapter = new PrismaPg(pool);
 const prisma = new PrismaClient({ adapter });
-
 const genres = [
   {
     name: 'Software Engineering',
@@ -39,7 +37,6 @@ const genres = [
     description: 'Ethics, logic, cognitive science, and human behavior.',
   },
 ];
-
 const books = [
   {
     title: 'Clean Code',
@@ -202,10 +199,8 @@ const books = [
     genreSlug: 'philosophy-psychology',
   },
 ];
-
 async function main() {
   const genreBySlug = new Map<string, number>();
-
   for (const genre of genres) {
     const savedGenre = await prisma.genre.upsert({
       where: { slug: genre.slug },
@@ -217,13 +212,11 @@ async function main() {
     });
     genreBySlug.set(savedGenre.slug, savedGenre.id);
   }
-
   for (const book of books) {
     const genreId = genreBySlug.get(book.genreSlug);
     if (!genreId) {
       throw new Error(`Missing genre for slug: ${book.genreSlug}`);
     }
-
     await prisma.book.upsert({
       where: { isbn: book.isbn },
       update: {
@@ -247,15 +240,37 @@ async function main() {
       },
     });
   }
-
-  const [genreCount, bookCount] = await Promise.all([
+  const librarianHash = await bcrypt.hash('Librarian123!', 10);
+  await prisma.user.upsert({
+    where: { email: 'librarian@library.local' },
+    update: { name: 'Head Librarian', role: Role.LIBRARIAN },
+    create: {
+      email: 'librarian@library.local',
+      name: 'Head Librarian',
+      passwordHash: librarianHash,
+      role: Role.LIBRARIAN,
+    },
+  });
+  const patronHash = await bcrypt.hash('Patron123!', 10);
+  await prisma.user.upsert({
+    where: { email: 'patron@library.local' },
+    update: { name: 'Demo Patron', role: Role.PATRON },
+    create: {
+      email: 'patron@library.local',
+      name: 'Demo Patron',
+      passwordHash: patronHash,
+      role: Role.PATRON,
+    },
+  });
+  const [genreCount, bookCount, userCount] = await Promise.all([
     prisma.genre.count(),
     prisma.book.count(),
+    prisma.user.count(),
   ]);
-
-  console.log(`Seed complete: ${genreCount} genres, ${bookCount} books.`);
+  console.log(
+    `Seed complete: ${genreCount} genres, ${bookCount} books, ${userCount} users.`,
+  );
 }
-
 main()
   .catch((error) => {
     console.error('Seed failed:', error);
