@@ -4,6 +4,7 @@ build/
 .env
 .env.*
 !.env.example
+!client/.env
 *.log
 *.tsbuildinfo
 .DS_Store
