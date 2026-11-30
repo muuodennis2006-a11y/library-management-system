@@ -1,26 +1,49 @@
-import { BookOpen } from 'lucide-react';
-import { Link, Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import Navbar from './components/Navbar.jsx';
+import ProtectedRoute from './components/ProtectedRoute.jsx';
+import { AuthProvider } from './context/AuthContext.jsx';
+import { ReadingListProvider } from './context/ReadingListContext.jsx';
 import BookDetail from './pages/BookDetail.jsx';
 import HomePage from './pages/HomePage.jsx';
+import LoginPage from './pages/LoginPage.jsx';
+import ReadingListPage from './pages/ReadingListPage.jsx';
+import RegisterPage from './pages/RegisterPage.jsx';
+import SpaceBookingPage from './pages/SpaceBookingPage.jsx';
+
 export default function App() {
   return (
-    <div className="app-shell">
-      <nav className="navbar">
-        <div className="navbar-inner">
-          <Link to="/" className="brand">
-            <BookOpen size={22} />
-            <span>Athenaeum Library</span>
-          </Link>
-          <span className="brand-subtitle">Patron Catalog &amp; Search</span>
+    <AuthProvider>
+      <ReadingListProvider>
+        <div className="app-shell">
+          <Navbar />
+
+          <main className="page-container">
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/books/:id" element={<BookDetail />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route
+                path="/reading-list"
+                element={
+                  <ProtectedRoute>
+                    <ReadingListPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/spaces"
+                element={
+                  <ProtectedRoute>
+                    <SpaceBookingPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </main>
         </div>
-      </nav>
-      <main className="page-container">
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/books/:id" element={<BookDetail />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </main>
-    </div>
+      </ReadingListProvider>
+    </AuthProvider>
   );
 }
