@@ -3,26 +3,35 @@ generator client {
   output       = "../src/generated/prisma"
   moduleFormat = "cjs"
 }
-
 datasource db {
   provider = "postgresql"
 }
-
 enum Role {
   PATRON
   LIBRARIAN
 }
-
-model User {
-  id           Int      @id @default(autoincrement())
-  email        String   @unique
-  name         String
-  passwordHash String
-  role         Role     @default(PATRON)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+enum BorrowStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  RETURNED
+  OVERDUE
 }
-
+enum BookingStatus {
+  CONFIRMED
+  CANCELLED
+}
+model User {
+  id             Int             @id @default(autoincrement())
+  email          String          @unique
+  name           String
+  passwordHash   String
+  role           Role            @default(PATRON)
+  borrowRequests BorrowRequest[]
+  bookings       Booking[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+}
 model Genre {
   id          Int      @id @default(autoincrement())
   name        String   @unique
@@ -32,20 +41,62 @@ model Genre {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
-
 model Book {
-  id              Int      @id @default(autoincrement())
+  id              Int             @id @default(autoincrement())
   title           String
   author          String
-  isbn            String   @unique
+  isbn            String          @unique
   publishedYear   Int?
   description     String?
-  totalCopies     Int      @default(1)
-  availableCopies Int      @default(1)
+  totalCopies     Int             @default(1)
+  availableCopies Int             @default(1)
   genreId         Int
-  genre           Genre    @relation(fields: [genreId], references: [id], onDelete: Restrict)
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
+  genre           Genre           @relation(fields: [genreId], references: [id], onDelete: Restrict)
+  borrowRequests  BorrowRequest[]
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
   @@index([genreId])
+}
+model BorrowRequest {
+  id         Int          @id @default(autoincrement())
+  userId     Int
+  user       User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookId     Int
+  book       Book         @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  status     BorrowStatus @default(PENDING)
+  dueDate    DateTime
+  returnedAt DateTime?
+  fineAmount Float        @default(0)
+  notes      String?
+  createdAt  DateTime     @default(now())
+  updatedAt  DateTime     @updatedAt
+  @@index([userId])
+  @@index([bookId])
+  @@index([status])
+}
+model Space {
+  id          Int       @id @default(autoincrement())
+  name        String    @unique
+  capacity    Int       @default(1)
+  location    String?
+  description String?
+  bookings    Booking[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+model Booking {
+  id        Int           @id @default(autoincrement())
+  userId    Int
+  user      User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  spaceId   Int
+  space     Space         @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  date      DateTime
+  startTime String
+  endTime   String
+  status    BookingStatus @default(CONFIRMED)
+  notes     String?
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+  @@index([spaceId, date])
+  @@index([userId])
 }

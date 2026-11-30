@@ -199,6 +199,32 @@ const books = [
     genreSlug: 'philosophy-psychology',
   },
 ];
+const spaces = [
+  {
+    name: 'Quiet Study Pod A',
+    capacity: 2,
+    location: 'Floor 1 - North Wing',
+    description: 'Enclosed acoustic pod ideal for focused reading or pair study.',
+  },
+  {
+    name: 'Group Collaboration Room B',
+    capacity: 6,
+    location: 'Floor 2 - East Wing',
+    description: 'Whiteboard-equipped room for group projects and discussions.',
+  },
+  {
+    name: 'Multimedia Studio C',
+    capacity: 4,
+    location: 'Floor 2 - Media Lab',
+    description: 'Workstation studio with display monitor for presentations.',
+  },
+  {
+    name: 'Research Carrel D',
+    capacity: 1,
+    location: 'Floor 3 - Quiet Archive',
+    description: 'Individual desk carrel for quiet thesis and exam preparation.',
+  },
+];
 async function main() {
   const genreBySlug = new Map<string, number>();
   for (const genre of genres) {
@@ -240,6 +266,17 @@ async function main() {
       },
     });
   }
+  for (const space of spaces) {
+    await prisma.space.upsert({
+      where: { name: space.name },
+      update: {
+        capacity: space.capacity,
+        location: space.location,
+        description: space.description,
+      },
+      create: space,
+    });
+  }
   const librarianHash = await bcrypt.hash('Librarian123!', 10);
   await prisma.user.upsert({
     where: { email: 'librarian@library.local' },
@@ -262,13 +299,14 @@ async function main() {
       role: Role.PATRON,
     },
   });
-  const [genreCount, bookCount, userCount] = await Promise.all([
+  const [genreCount, bookCount, spaceCount, userCount] = await Promise.all([
     prisma.genre.count(),
     prisma.book.count(),
+    prisma.space.count(),
     prisma.user.count(),
   ]);
   console.log(
-    `Seed complete: ${genreCount} genres, ${bookCount} books, ${userCount} users.`,
+    `Seed complete: ${genreCount} genres, ${bookCount} books, ${spaceCount} spaces, ${userCount} users.`,
   );
 }
 main()

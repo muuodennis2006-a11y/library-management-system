@@ -1,19 +1,16 @@
-import { BookMarked, BookOpen, CalendarClock, LogOut } from 'lucide-react';
+import { BookMarked, BookOpen, CalendarClock, LogOut, ShieldCheck } from 'lucide-react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useReadingList } from '../context/ReadingListContext.jsx';
-
 export default function Navbar() {
   const { isAuthenticated, user, logout } = useAuth();
   const { count, restoreGuestListOnLogout } = useReadingList();
   const navigate = useNavigate();
-
   const handleLogout = () => {
     logout();
     restoreGuestListOnLogout();
     navigate('/');
   };
-
   return (
     <nav className="navbar">
       <div className="navbar-inner">
@@ -21,7 +18,6 @@ export default function Navbar() {
           <BookOpen size={22} />
           <span>Athenaeum Library</span>
         </Link>
-
         <div className="nav-links">
           <NavLink
             to="/"
@@ -30,7 +26,6 @@ export default function Navbar() {
           >
             Catalog
           </NavLink>
-
           <NavLink
             to="/reading-list"
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
@@ -41,7 +36,6 @@ export default function Navbar() {
               {count}
             </span>
           </NavLink>
-
           <NavLink
             to="/spaces"
             className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
@@ -49,8 +43,16 @@ export default function Navbar() {
             <CalendarClock size={16} />
             <span>Book a Space</span>
           </NavLink>
+          {user?.role === 'LIBRARIAN' && (
+            <NavLink
+              to="/admin"
+              className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`}
+            >
+              <ShieldCheck size={16} />
+              <span>Admin</span>
+            </NavLink>
+          )}
         </div>
-
         <div className="nav-auth">
           {isAuthenticated ? (
             <>
